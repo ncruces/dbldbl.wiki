@@ -287,7 +287,7 @@ func Mul(a, b Number) Number <span class="cov8" title="1">{
 // Div returns the quotient of a and b (approximate).
 func Div(a, b Number) Number <span class="cov8" title="1">{
         y := a.y / b.y
-        if !isFinite(y) || !isFinite(b.y) </span><span class="cov8" title="1">{
+        if y == 0 || !isFinite(y) </span><span class="cov8" title="1">{
                 return Number{y: y}
         }</span>
         <span class="cov8" title="1">t := twoProd(y, b.y)
