@@ -183,7 +183,7 @@ func IsInf(n Number, sign int) bool <span class="cov8" title="1">{
 }</span>
 
 // Trunc returns the integer value of n (exact).
-func Trunc(n Number) (rv Number) <span class="cov8" title="1">{
+func Trunc(n Number) Number <span class="cov8" title="1">{
         return Number{y: math.Trunc(n.y), x: math.Trunc(n.x)}
 }</span>
 
