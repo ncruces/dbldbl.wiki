@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/ncruces/dbldbl/num.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/dbldbl/op.go (100.0%)</option>
+				<option value="file2">github.com/ncruces/dbldbl/op.go (98.6%)</option>
 				
 				</select>
 			</div>
@@ -172,6 +172,14 @@ func Abs(n Number) Number <span class="cov8" title="1">{
 // IsNaN reports whether n is a “not-a-number” value.
 func IsNaN(n Number) bool <span class="cov8" title="1">{
         return math.IsNaN(n.y)
+}</span>
+
+// IsInf reports whether f is an infinity, according to sign.
+// If sign &gt; 0, IsInf reports whether f is positive infinity.
+// If sign &lt; 0, IsInf reports whether f is negative infinity.
+// If sign == 0, IsInf reports whether f is either infinity.
+func IsInf(n Number, sign int) bool <span class="cov0" title="0">{
+        return math.IsInf(n.y, sign)
 }</span>
 
 // Trunc returns the integer value of n (exact).
