@@ -169,6 +169,11 @@ func Abs(n Number) Number <span class="cov8" title="1">{
         <span class="cov8" title="1">return Neg(n)</span>
 }
 
+// IsNaN reports whether n is a “not-a-number” value.
+func IsNaN(n Number) bool <span class="cov8" title="1">{
+        return math.IsNaN(n.y)
+}</span>
+
 // Trunc returns the integer value of n (exact).
 func Trunc(n Number) (rv Number) <span class="cov8" title="1">{
         return Number{y: math.Trunc(n.y), x: math.Trunc(n.x)}
@@ -182,72 +187,105 @@ func Shift(n Number, i int16) Number <span class="cov8" title="1">{
 
 // AddFloats returns the sum of a and b (exact).
 func AddFloats(a, b float64) Number <span class="cov8" title="1">{
-        return twoSum(a, b)
-}</span>
+        s := twoSum(a, b)
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">return s</span>
+}
 
 // AddFloat returns the sum of a and b (approximate).
 func AddFloat(a Number, b float64) Number <span class="cov8" title="1">{
         s := twoSum(a.y, b)
-        return twoSumQuick(s.y, s.x+a.x)
-}</span>
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">return twoSumQuick(s.y, s.x+a.x)</span>
+}
 
 // Add returns the sum of a and b (approximate).
 func Add(a, b Number) Number <span class="cov8" title="1">{
         s := twoSum(a.y, b.y)
-        t := twoSum(a.x, b.x)
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">t := twoSum(a.x, b.x)
         s = twoSumQuick(s.y, s.x+t.y)
         s = twoSumQuick(s.y, s.x+t.x)
-        return s
-}</span>
+        return s</span>
+}
 
 // SubFloats returns the difference of a and b (exact).
 func SubFloats(a, b float64) Number <span class="cov8" title="1">{
-        return twoDiff(a, b)
-}</span>
+        s := twoDiff(a, b)
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">return s</span>
+}
 
 // SubFloat returns the difference of a and b (approximate).
 func SubFloat(a Number, b float64) Number <span class="cov8" title="1">{
         s := twoDiff(a.y, b)
-        return twoSumQuick(s.y, s.x+a.x)
-}</span>
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">return twoSumQuick(s.y, s.x+a.x)</span>
+}
 
 // Sub returns the difference of a and b (approximate).
 func Sub(a, b Number) Number <span class="cov8" title="1">{
         s := twoDiff(a.y, b.y)
-        t := twoDiff(a.x, b.x)
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">t := twoDiff(a.x, b.x)
         s = twoSumQuick(s.y, s.x+t.y)
         s = twoSumQuick(s.y, s.x+t.x)
-        return s
-}</span>
+        return s</span>
+}
 
 // MulFloats returns the product of a and b (exact).
 func MulFloats(a, b float64) Number <span class="cov8" title="1">{
-        return twoProd(a, b)
-}</span>
+        s := twoProd(a, b)
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">return s</span>
+}
 
 // MulFloat returns the product of a and b (approximate).
 func MulFloat(a Number, b float64) Number <span class="cov8" title="1">{
-        t := twoProd(a.y, b)
-        t.x = math.FMA(a.x, b, t.x)
-        return twoSumQuick(t.y, t.x)
-}</span>
+        s := twoProd(a.y, b)
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">s.x = math.FMA(a.x, b, s.x)
+        return twoSumQuick(s.y, s.x)</span>
+}
 
 // Mul returns the product of a and b (approximate).
 func Mul(a, b Number) Number <span class="cov8" title="1">{
-        t := twoProd(a.y, b.y)
-        t.x = math.FMA(a.x, b.x, t.x)
-        t.x = math.FMA(a.y, b.x, t.x)
-        t.x = math.FMA(a.x, b.y, t.x)
-        return twoSumQuick(t.y, t.x)
-}</span>
+        s := twoProd(a.y, b.y)
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">s.x = math.FMA(a.x, b.x, s.x)
+        s.x = math.FMA(a.y, b.x, s.x)
+        s.x = math.FMA(a.x, b.y, s.x)
+        return twoSumQuick(s.y, s.x)</span>
+}
 
 // Div returns the quotient of a and b (approximate).
 func Div(a, b Number) Number <span class="cov8" title="1">{
         y := a.y / b.y
         t := twoProd(y, b.y)
-        x := (a.y - t.y - t.x + a.x - y*b.x) / b.y
-        return twoSumQuick(y, x)
-}</span>
+        if !isFinite(y) || !isFinite(t.y) </span><span class="cov8" title="1">{
+                return Number{y: y}
+        }</span>
+        <span class="cov8" title="1">x := (a.y - t.y - t.x + a.x - y*b.x) / b.y
+        return twoSumQuick(y, x)</span>
+}
 
 // Sqr returns the square of n (approximate).
 func Sqr(n Number) Number <span class="cov8" title="1">{
@@ -257,9 +295,16 @@ func Sqr(n Number) Number <span class="cov8" title="1">{
 // Sqrt returns the square root of n (approximate).
 func Sqrt(n Number) Number <span class="cov8" title="1">{
         y := math.Sqrt(n.y)
-        t := twoProd(y, y)
+        if y == 0 || !isFinite(y) </span><span class="cov8" title="1">{
+                return Number{y: y}
+        }</span>
+        <span class="cov8" title="1">t := twoProd(y, y)
         x := (n.y - t.y - t.x + n.x) * 0.5 / y
-        return twoSumQuick(y, x)
+        return twoSumQuick(y, x)</span>
+}
+
+func isFinite(x float64) bool <span class="cov8" title="1">{
+        return math.Float64bits(x)&gt;&gt;52&amp;0x7ff != 0x7ff
 }</span>
 </pre>
 		
