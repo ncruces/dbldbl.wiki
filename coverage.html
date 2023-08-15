@@ -213,9 +213,9 @@ func Ceil(n Number) Number <span class="cov8" title="1">{
         <span class="cov8" title="1">return Number{y: y, x: math.Ceil(n.x)}</span>
 }
 
-// Shift returns the product of n by 2ⁱ, for −1023 &lt; i ≤ +1023 (exact).
-func Shift(n Number, i int16) Number <span class="cov8" title="1">{
-        e := math.Float64frombits(uint64(1023+i) &lt;&lt; 52)
+// Shift returns the product of n by 2ⁱ (exact).
+func Shift(n Number, i int8) Number <span class="cov8" title="1">{
+        e := math.Float64frombits((1023 + uint64(i)) &lt;&lt; 52)
         return Number{y: e * n.y, x: e * n.x}
 }</span>
 
