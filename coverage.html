@@ -338,9 +338,22 @@ func Sqrt(n Number) Number <span class="cov8" title="1">{
         if y == 0 || !isFinite(y) </span><span class="cov8" title="1">{
                 return Number{y: y}
         }</span>
+        // Newton's method: y + (n-y²)/2y
         <span class="cov8" title="1">t := twoProd(y, y)
         x := (n.y - t.y - t.x + n.x) * 0.5 / y
         return twoSumQuick(y, x)</span>
+}
+
+// Cbrt returns the cube root of n (approximate).
+func Cbrt(n Number) Number <span class="cov8" title="1">{
+        y := math.Cbrt(n.y)
+        if y == 0 || !isFinite(y) </span><span class="cov8" title="1">{
+                return Number{y: y}
+        }</span>
+        // Newton's method: y + (n/y²-y)/3
+        <span class="cov8" title="1">t := Div(n, twoProd(y, y))
+        x := twoDiff(t.y, y)
+        return twoSumQuick(y, (x.y+x.x+t.x)/3)</span>
 }
 
 // Cmp compares x and y and returns:
