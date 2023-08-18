@@ -323,8 +323,14 @@ func Div(a, b Number) Number <span class="cov8" title="1">{
 
 // Sqr returns the square of n (approximate).
 func Sqr(n Number) Number <span class="cov8" title="1">{
-        return Mul(n, n)
-}</span>
+        s := twoProd(n.y, n.y)
+        if !isFinite(s.y) </span><span class="cov8" title="1">{
+                return Number{y: s.y}
+        }</span>
+        <span class="cov8" title="1">s.x = math.FMA(n.x, n.x, s.x)
+        s.x = math.FMA(n.y, n.x+n.x, s.x)
+        return twoSumQuick(s.y, s.x)</span>
+}
 
 // Sqrt returns the square root of n (approximate).
 func Sqrt(n Number) Number <span class="cov8" title="1">{
