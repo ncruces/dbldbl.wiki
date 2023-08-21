@@ -153,6 +153,9 @@ func twoProd(x, y float64) Number <span class="cov8" title="1">{
 		
 		<pre class="file" id="file3" style="display: none">package dbldbl
 
+import "math"
+
+// Log returns the natural logarithm of x (approximate).
 func Log(n Number) Number <span class="cov8" title="1">{
         switch </span>{
         case n.y &lt; 0:<span class="cov8" title="1">
@@ -184,6 +187,17 @@ func Log(n Number) Number <span class="cov8" title="1">{
                 n = Neg(n)
         }</span>
         <span class="cov8" title="1">return n</span>
+}
+
+// Exp returns eⁿ, the base-e exponential of n (approximate).
+func Exp(n Number) Number <span class="cov8" title="1">{
+        y := math.Exp(n.y)
+        if y == 0 || !isFinite(y) </span><span class="cov8" title="1">{
+                return Number{y: y}
+        }</span>
+        // Newton's method: y + (n-log(y))⋅y
+        <span class="cov8" title="1">t := Sub(n, Log(Float(y)))
+        return twoSumQuick(y, t.y*y)</span>
 }
 
 func agm(a, g Number) Number <span class="cov8" title="1">{
