@@ -55,11 +55,17 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/ncruces/dbldbl/kern.go (100.0%)</option>
+				<option value="file0">github.com/ncruces/dbldbl/const.go (100.0%)</option>
 				
-				<option value="file1">github.com/ncruces/dbldbl/num.go (100.0%)</option>
+				<option value="file1">github.com/ncruces/dbldbl/fmt.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/dbldbl/op.go (100.0%)</option>
+				<option value="file2">github.com/ncruces/dbldbl/kern.go (100.0%)</option>
+				
+				<option value="file3">github.com/ncruces/dbldbl/log.go (100.0%)</option>
+				
+				<option value="file4">github.com/ncruces/dbldbl/num.go (100.0%)</option>
+				
+				<option value="file5">github.com/ncruces/dbldbl/op.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -74,6 +80,46 @@
 		<div id="content">
 		
 		<pre class="file" id="file0" style="display: none">package dbldbl
+
+import "math"
+
+func NaN() Number <span class="cov8" title="1">{
+        return Number{y: math.NaN()}
+}</span>
+
+func Inf(sign int) Number <span class="cov8" title="1">{
+        return Number{y: math.Inf(sign)}
+}</span>
+
+var (
+        E   = Number{2.718281828459045, 1.4456468917292502e-16} // https://oeis.org/A001113
+        Pi  = Number{3.141592653589793, 1.2246467991473532e-16} // https://oeis.org/A000796
+        Phi = Number{1.618033988749895, -5.432115203682506e-17} // https://oeis.org/A001622
+
+        Sqrt2   = Number{1.4142135623730951, -9.667293313452913e-17} // https://oeis.org/A002193
+        SqrtE   = Number{1.6487212707001282, -4.731568479435833e-17} // https://oeis.org/A019774
+        SqrtPi  = Number{1.772453850905516, -7.666586499825799e-17}  // https://oeis.org/A002161
+        SqrtPhi = Number{1.272019649514069, -1.982284322743343e-17}  // https://oeis.org/A139339
+
+        Ln2  = Number{0.6931471805599453, 2.3190468138462996e-17} // https://oeis.org/A002162
+        Ln10 = Number{2.302585092994046, -2.1707562233822494e-16} // https://oeis.org/A002392
+)
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package dbldbl
+
+import "strconv"
+
+func (n Number) String() string <span class="cov8" title="1">{
+        return strconv.FormatFloat(n.y, 'g', 15, 64)
+}</span>
+
+func (n Number) GoString() string <span class="cov8" title="1">{
+        return "Number{" + strconv.FormatFloat(n.y, 'g', -1, 64) + ", " + strconv.FormatFloat(n.x, 'e', -1, 64) + "}"
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package dbldbl
 
 import "math"
 
@@ -105,7 +151,81 @@ func twoProd(x, y float64) Number <span class="cov8" title="1">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file1" style="display: none">// Package dbldbl provides double-double precision arithmetic.
+		<pre class="file" id="file3" style="display: none">package dbldbl
+
+func Log(n Number) Number <span class="cov8" title="1">{
+        switch </span>{
+        case n.y &lt; 0:<span class="cov8" title="1">
+                return NaN()</span>
+        case n.y == 0:<span class="cov8" title="1">
+                return Inf(-1)</span>
+        case !isFinite(n.y):<span class="cov8" title="1">
+                return n</span>
+        case n == Number{1, 0}:<span class="cov8" title="1">
+                return Number{}</span>
+        }
+
+        <span class="cov8" title="1">negate := false
+        if n.y &lt; 1 </span><span class="cov8" title="1">{
+                n = Div(Float(1), n)
+                negate = true
+        }</span>
+
+        <span class="cov8" title="1">var shift int8
+        for n.y &lt; 8 </span><span class="cov8" title="1">{
+                n = Sqr(n)
+                shift--
+        }</span>
+
+        <span class="cov8" title="1">n = Shift(log(n), shift)
+        if negate </span><span class="cov8" title="1">{
+                n = Neg(n)
+        }</span>
+        <span class="cov8" title="1">return n</span>
+}
+
+func log(n Number) Number <span class="cov8" title="1">{
+        q := Div(Float(1), n)
+        q4 := Sqr(Sqr(q))
+        q8 := Sqr(q4)
+        q16 := Sqr(q8)
+        q24 := Mul(q16, q8)
+        th2 := Shift(Mul(q, AddFloat(Add(q24, q8), 1)), 1)
+        th3 := AddFloat(Shift(Add(q4, q16), 1), 1)
+        return Div(Shift(Pi, -2), agm(Sqr(th2), Sqr(th3)))
+}</span>
+
+func agm(a, g Number) Number <span class="cov8" title="1">{
+        for </span><span class="cov8" title="1">{
+                t := Shift(Add(a, g), -1)
+                if a == t </span><span class="cov8" title="1">{
+                        return a
+                }</span>
+                <span class="cov8" title="1">g = Sqrt(Mul(a, g))
+                a = t</span>
+        }
+}
+
+func pi() Number <span class="cov8" title="1">{
+        a := Float(1)
+        g := Sqrt(Float(0.5))
+        series := Float(1)
+
+        for n := int8(1); n &lt; 127; n++ </span><span class="cov8" title="1">{
+                t := Shift(Add(a, g), -1)
+                if a == t </span><span class="cov8" title="1">{
+                        break</span>
+                }
+                <span class="cov8" title="1">g = Sqrt(Mul(a, g))
+                a = t
+                series = Sub(series, Shift(Sub(Sqr(a), Sqr(g)), n+1))</span>
+        }
+
+        <span class="cov8" title="1">return Shift(Div(Sqr(a), series), 2)</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">// Package dbldbl provides double-double precision arithmetic.
 package dbldbl
 
 // Number is a double-double precision number.
@@ -152,7 +272,7 @@ func (n Number) Uint() uint64 <span class="cov8" title="1">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file2" style="display: none">package dbldbl
+		<pre class="file" id="file5" style="display: none">package dbldbl
 
 import "math"
 
