@@ -159,10 +159,10 @@ func Log(n Number) Number <span class="cov8" title="1">{
                 return NaN()</span>
         case n.y == 0:<span class="cov8" title="1">
                 return Inf(-1)</span>
+        case n.y == 1:<span class="cov8" title="1">
+                return Number{y: n.x}</span>
         case !isFinite(n.y):<span class="cov8" title="1">
                 return n</span>
-        case n == Number{1, 0}:<span class="cov8" title="1">
-                return Number{}</span>
         }
 
         <span class="cov8" title="1">negate := false
@@ -172,31 +172,19 @@ func Log(n Number) Number <span class="cov8" title="1">{
         }</span>
 
         <span class="cov8" title="1">var shift int8
-        for n.y &lt; 8 </span><span class="cov8" title="1">{
+        for n.y &lt; 0x1p54 </span><span class="cov8" title="1">{
                 n = Sqr(n)
                 shift--
         }</span>
 
-        <span class="cov8" title="1">n = Shift(log(n), shift)
+        // log(x) = π / 2⋅AGM(1, 4/x)
+        <span class="cov8" title="1">n = Div(Pi, agm(Float(1), Div(Float(4), n)))
+        n = Shift(n, shift-1)
         if negate </span><span class="cov8" title="1">{
                 n = Neg(n)
         }</span>
         <span class="cov8" title="1">return n</span>
 }
-
-func log(n Number) Number <span class="cov8" title="1">{
-        // Sasaki and Kanada's formula, with q=q⁴
-        // to avoid the ∜q̅ term in the θ₂(q) expansion:
-        // https://maths-people.anu.edu.au/~brent/pd/RNC7t.pdf
-        q := Div(Float(1), n)
-        q4 := Sqr(Sqr(q))
-        q8 := Sqr(q4)
-        q16 := Sqr(q8)
-        q24 := Mul(q16, q8)
-        th2 := Shift(Mul(q, AddFloat(Add(q8, q24), 1)), 1)
-        th3 := AddFloat(Shift(Add(q4, q16), 1), 1)
-        return Div(Shift(Pi, -2), agm(Sqr(th2), Sqr(th3)))
-}</span>
 
 func agm(a, g Number) Number <span class="cov8" title="1">{
         // https://en.wikipedia.org/wiki/Arithmetic%E2%80%93geometric_mean
