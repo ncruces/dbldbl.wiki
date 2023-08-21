@@ -110,10 +110,12 @@ var (
 
 import "strconv"
 
+// String implements [fmt.Stringer].
 func (n Number) String() string <span class="cov8" title="1">{
         return strconv.FormatFloat(n.y, 'g', 15, 64)
 }</span>
 
+// GoString implements [fmt.GoStringer].
 func (n Number) GoString() string <span class="cov8" title="1">{
         return "Number{" + strconv.FormatFloat(n.y, 'g', -1, 64) + ", " + strconv.FormatFloat(n.x, 'e', -1, 64) + "}"
 }</span>
@@ -180,7 +182,7 @@ func Log(n Number) Number <span class="cov8" title="1">{
                 shift--
         }</span>
 
-        // log(1/x) = π / 2⋅AGM(1, 4⋅x)
+        // log(1/n) = π / 2⋅AGM(1, 4⋅n)
         <span class="cov8" title="1">n = Div(Pi, agm(Float(1), Shift(n, 2)))
         n = Shift(n, shift-1)
         if negate </span><span class="cov8" title="1">{
@@ -195,9 +197,9 @@ func Exp(n Number) Number <span class="cov8" title="1">{
         if y == 0 || !isFinite(y) </span><span class="cov8" title="1">{
                 return Number{y: y}
         }</span>
-        // Newton's method: y + (n-log(y))⋅y
+        // Newton's method: y + y⋅(n-log(y))
         <span class="cov8" title="1">t := Sub(n, Log(Float(y)))
-        return twoSumQuick(y, t.y*y)</span>
+        return twoSumQuick(y, y*t.y)</span>
 }
 
 func agm(a, g Number) Number <span class="cov8" title="1">{
@@ -283,7 +285,7 @@ func (n Number) Uint() uint64 <span class="cov8" title="1">{
 
 import "math"
 
-// Neg negates a Number (exact).
+// Neg negates n (exact).
 func Neg(n Number) Number <span class="cov8" title="1">{
         return Number{y: -n.y, x: -n.x}
 }</span>
@@ -479,8 +481,7 @@ func Cbrt(n Number) Number <span class="cov8" title="1">{
         }</span>
         // Newton's method: y + (n/y²-y)/3
         <span class="cov8" title="1">t := Div(n, twoProd(y, y))
-        x := twoDiff(t.y, y)
-        return twoSumQuick(y, (x.y+x.x+t.x)/3)</span>
+        return twoSumQuick(y, (t.y-y+t.x)/3)</span>
 }
 
 // Cmp compares x and y and returns:
