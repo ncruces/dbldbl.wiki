@@ -289,7 +289,7 @@ import "math"
 
 // Neg negates n (exact).
 func Neg(n Number) Number <span class="cov8" title="1">{
-        return Number{y: -n.y, x: -n.x}
+        return Number{y: -n.y, x: 0 - n.x}
 }</span>
 
 // Abs returns the absolute value of n (exact).
