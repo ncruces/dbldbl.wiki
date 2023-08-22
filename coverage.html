@@ -167,7 +167,7 @@ func Log(n Number) Number <span class="cov8" title="1">{
         case n.y == 0:<span class="cov8" title="1">
                 return Inf(-1)</span>
         case n.y == 1:<span class="cov8" title="1">
-                return Number{y: n.x}</span>
+                return Number{y: math.Log1p(n.x)}</span>
         case !isFinite(n.y):<span class="cov8" title="1">
                 return n</span>
         }
@@ -202,6 +202,37 @@ func Exp(n Number) Number <span class="cov8" title="1">{
         // Newton's method: y + y⋅(n-log(y))
         <span class="cov8" title="1">t := Sub(n, Log(Float(y)))
         return twoSumQuick(y, y*t.y)</span>
+}
+
+// Log1p returns the natural logarithm of 1 plus n (approximate).
+// It is more accurate than Log(AddFloat(n, 1)) when n is near zero.
+func Log1p(n Number) Number <span class="cov8" title="1">{
+        // https://www.johndcook.com/blog/2012/07/25/trick-for-computing-log1x/
+        u := AddFloat(n, 1)
+        switch </span>{
+        case u.y &lt; 0:<span class="cov8" title="1">
+                return NaN()</span>
+        case u == Float(1):<span class="cov8" title="1">
+                return n</span>
+        case !isFinite(u.y):<span class="cov8" title="1">
+                return n</span>
+        }
+        <span class="cov8" title="1">return Div(Mul(n, Log(u)), SubFloat(u, 1))</span>
+}
+
+// Expm1 returns eⁿ-1, the base-e exponential of n minus 1 (approximate).
+// It is more accurate than SubFloat(Exp(n), 1) when n is near zero.
+func Expm1(n Number) Number <span class="cov8" title="1">{
+        y := math.Expm1(n.y)
+        switch </span>{
+        case y == 0 || !isFinite(y):<span class="cov8" title="1">
+                return Number{y: y}</span>
+        case y == -1:<span class="cov8" title="1">
+                return SubFloat(Exp(n), 1)</span>
+        }
+        // Newton's method: y + (y+1)⋅(n-log1p(y))
+        <span class="cov8" title="1">t := Sub(n, Log1p(Float(y)))
+        return twoSumQuick(y, (y+1)*t.y)</span>
 }
 
 func agm(a, g Number) Number <span class="cov8" title="1">{
