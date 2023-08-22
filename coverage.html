@@ -67,6 +67,8 @@
 				
 				<option value="file5">github.com/ncruces/dbldbl/op.go (100.0%)</option>
 				
+				<option value="file6">github.com/ncruces/dbldbl/pow.go (100.0%)</option>
+				
 				</select>
 			</div>
 			<div id="legend">
@@ -292,10 +294,10 @@ func Neg(n Number) Number <span class="cov8" title="1">{
 
 // Abs returns the absolute value of n (exact).
 func Abs(n Number) Number <span class="cov8" title="1">{
-        if n.y &gt;= 0 </span><span class="cov8" title="1">{
-                return n
+        if math.Signbit(n.y) </span><span class="cov8" title="1">{
+                return Neg(n)
         }</span>
-        <span class="cov8" title="1">return Neg(n)</span>
+        <span class="cov8" title="1">return n</span>
 }
 
 // IsNaN reports whether n is a “not-a-number” value.
@@ -512,6 +514,97 @@ func Cmp(a, b Number) int <span class="cov8" title="1">{
 
 func isFinite(x float64) bool <span class="cov8" title="1">{
         return math.Float64bits(x)&gt;&gt;52&amp;0x7ff != 0x7ff
+}</span>
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package dbldbl
+
+import "math"
+
+// Pow returns bⁿ, the base-b exponential of n (approximate).
+func Pow(b Number, n Number) Number <span class="cov8" title="1">{
+        switch </span>{
+        case n.y == 0 || b == Float(1):<span class="cov8" title="1">
+                return Float(1)</span>
+        case n == Float(1):<span class="cov8" title="1">
+                return b</span>
+        case IsNaN(b) || IsNaN(n):<span class="cov8" title="1">
+                return NaN()</span>
+        case b.y == 0:<span class="cov8" title="1">
+                switch </span>{
+                case n.y &lt; 0:<span class="cov8" title="1">
+                        if isOddInteger(n) </span><span class="cov8" title="1">{
+                                if math.Signbit(b.y) </span><span class="cov8" title="1">{
+                                        return Inf(-1)
+                                }</span>
+                                <span class="cov8" title="1">return Inf(1)</span>
+                        }
+                        <span class="cov8" title="1">return Inf(1)</span>
+                case n.y &gt; 0:<span class="cov8" title="1">
+                        if isOddInteger(n) </span><span class="cov8" title="1">{
+                                return b
+                        }</span>
+                        <span class="cov8" title="1">return Number{}</span>
+                }
+        case IsInf(n, 0):<span class="cov8" title="1">
+                switch </span>{
+                case b == Float(-1):<span class="cov8" title="1">
+                        return Float(1)</span>
+                case (SubFloat(Abs(b), 1).y &lt; 0) == IsInf(n, 1):<span class="cov8" title="1">
+                        return Number{}</span>
+                default:<span class="cov8" title="1">
+                        return Inf(1)</span>
+                }
+        case IsInf(b, 0):<span class="cov8" title="1">
+                if IsInf(b, -1) </span><span class="cov8" title="1">{
+                        return Pow(Float(1/b.y), Neg(n)) // Pow(-0, -y)
+                }</span>
+                <span class="cov8" title="1">switch </span>{
+                case n.y &lt; 0:<span class="cov8" title="1">
+                        return Number{}</span>
+                case n.y &gt; 0:<span class="cov8" title="1">
+                        return Inf(1)</span>
+                }
+        case n == Float(+0.5):<span class="cov8" title="1">
+                return Sqrt(b)</span>
+        case n == Float(-0.5):<span class="cov8" title="1">
+                return Div(Float(1), Sqrt(b))</span>
+        case n == Floor(n):<span class="cov8" title="1">
+                return pow(b, n)</span>
+        case b.y &lt; 0:<span class="cov8" title="1">
+                return NaN()</span>
+        }
+
+        <span class="cov8" title="1">return Exp(Mul(Log(b), n))</span>
+}
+
+func pow(b Number, n Number) Number <span class="cov8" title="1">{
+        r := Float(1)
+        i := Abs(n)
+        for </span><span class="cov8" title="1">{
+                if isOddInteger(i) </span><span class="cov8" title="1">{
+                        i = twoSumQuick(i.y, i.x-1)
+                        r = Mul(r, b)
+                }</span>
+                <span class="cov8" title="1">if i.y == 0 </span><span class="cov8" title="1">{
+                        break</span>
+                }
+                <span class="cov8" title="1">i = Shift(i, -1)
+                b = Sqr(b)</span>
+        }
+        <span class="cov8" title="1">if n.y &lt; 0 </span><span class="cov8" title="1">{
+                return Div(Float(1), r)
+        }</span>
+        <span class="cov8" title="1">return r</span>
+}
+
+func isOddInteger(n Number) bool <span class="cov8" title="1">{
+        return isOddFloat(n.x) || isOddFloat(n.y)
+}</span>
+
+func isOddFloat(x float64) bool <span class="cov8" title="1">{
+        xi, xf := math.Modf(x)
+        return xf == 0 &amp;&amp; int64(xi)&amp;1 == 1
 }</span>
 </pre>
 		
