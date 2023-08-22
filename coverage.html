@@ -61,7 +61,7 @@
 				
 				<option value="file2">github.com/ncruces/dbldbl/kern.go (100.0%)</option>
 				
-				<option value="file3">github.com/ncruces/dbldbl/log.go (98.2%)</option>
+				<option value="file3">github.com/ncruces/dbldbl/log.go (100.0%)</option>
 				
 				<option value="file4">github.com/ncruces/dbldbl/num.go (100.0%)</option>
 				
@@ -248,28 +248,6 @@ func agm(a, g Number) Number <span class="cov8" title="1">{
                         return a
                 }</span>
         }
-}
-
-func pi() Number <span class="cov8" title="1">{
-        // https://en.wikipedia.org/wiki/Arithmetic%E2%80%93geometric_mean
-        a := Float(1)
-        g := Sqrt(Float(0.5))
-        series := Float(1)
-
-        for n := int8(1); n &lt; 127; n++ </span><span class="cov8" title="1">{
-                t := Shift(Add(a, g), -1)
-                if a == t </span><span class="cov8" title="1">{
-                        break</span>
-                }
-                <span class="cov8" title="1">g = Sqrt(Mul(a, g))
-                a = t
-                if a == g </span><span class="cov0" title="0">{
-                        break</span>
-                }
-                <span class="cov8" title="1">series = Sub(series, Shift(Sub(Sqr(a), Sqr(g)), n+1))</span>
-        }
-
-        <span class="cov8" title="1">return Shift(Div(Sqr(a), series), 2)</span>
 }
 </pre>
 		
