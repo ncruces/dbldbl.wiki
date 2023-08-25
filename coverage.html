@@ -520,6 +520,30 @@ func Cbrt(n Number) Number <span class="cov8" title="1">{
         return twoSumQuick(y, x)</span>
 }
 
+// Inv returns the reciprocal of n (approximate).
+func Inv(n Number) Number <span class="cov8" title="1">{
+        y := 1 / n.y
+        if y == 0 || !isFinite(y) </span><span class="cov8" title="1">{
+                return Number{y: y}
+        }</span>
+        // Newton's method: y + (1-n⋅y)⋅y
+        <span class="cov8" title="1">t := twoProd(y, n.y)
+        x := (1 - t.y - t.x - y*n.x) * y
+        return twoSumQuick(y, x)</span>
+}
+
+// InvSqrt returns the reciprocal of the square root of n (approximate).
+func InvSqrt(n Number) Number <span class="cov8" title="1">{
+        y := 1 / math.Sqrt(n.y)
+        if y == 0 || !isFinite(y) </span><span class="cov8" title="1">{
+                return Number{y: y}
+        }</span>
+        // Newton's method: y + (y-n⋅y³)/2
+        <span class="cov8" title="1">t := Mul(MulFloat(n, y), twoProd(y, y))
+        x := (y - t.y - t.x) * 0.5
+        return twoSumQuick(y, x)</span>
+}
+
 // FMAFloat returns a⋅b + c (exactly rounded).
 func FMAFloat(a, b float64, c Number) Number <span class="cov8" title="1">{
         s := twoFMA(a, b, c)
