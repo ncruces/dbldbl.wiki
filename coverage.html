@@ -130,7 +130,7 @@ func (n Number) GoString() string <span class="cov8" title="1">{
 import "math"
 
 func twoSumQuick(x, y float64) Number <span class="cov8" title="1">{
-        // |x| &gt; |y|
+        // log₂|x| ≥ log₂|y|
         r := x + y
         e := y - (r - x)
         return Number{r, e}
@@ -191,7 +191,7 @@ func Log(n Number) Number <span class="cov8" title="1">{
 
         <span class="cov8" title="1">negate := true
         if n.y &gt; 1 </span><span class="cov8" title="1">{
-                n = Div(Float(1), n)
+                n = Inv(n)
                 negate = false
         }</span>
 
@@ -647,7 +647,7 @@ func Pow(b Number, n Number) Number <span class="cov8" title="1">{
         case n == Float(+0.5):<span class="cov8" title="1">
                 return Sqrt(b)</span>
         case n == Float(-0.5):<span class="cov8" title="1">
-                return Div(Float(1), Sqrt(b))</span>
+                return InvSqrt(b)</span>
         case n == Floor(n):<span class="cov8" title="1">
                 return pow(b, n)</span>
         case b.y &lt; 0:<span class="cov8" title="1">
@@ -672,7 +672,7 @@ func pow(b Number, n Number) Number <span class="cov8" title="1">{
                 b = Sqr(b)</span>
         }
         <span class="cov8" title="1">if n.y &lt; 0 </span><span class="cov8" title="1">{
-                return Div(Float(1), r)
+                return Inv(r)
         }</span>
         <span class="cov8" title="1">return r</span>
 }
