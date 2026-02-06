@@ -69,7 +69,7 @@
 				
 				<option value="file6">github.com/ncruces/dbldbl/pow.go (100.0%)</option>
 				
-				<option value="file7">github.com/ncruces/dbldbl/trig.go (78.6%)</option>
+				<option value="file7">github.com/ncruces/dbldbl/trig.go (52.2%)</option>
 				
 				</select>
 			</div>
@@ -700,11 +700,17 @@ func isOddFloat(x float64) bool <span class="cov8" title="1">{
 
 import "math"
 
+// Sincos returns Sin(n), Cos(n) (approximate).
 func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
-        // Handle special cases.
+        switch </span>{
+        case n.y == 0:<span class="cov0" title="0">
+                return n, Float(1)</span> // return ±0.0, 1.0
+        case IsNaN(n) || IsInf(n, 0):<span class="cov0" title="0">
+                return NaN(), NaN()</span>
+        }
 
         // Range reduction modulo π/2.
-        k := math.Round(n.y / (2 * math.Pi))
+        <span class="cov8" title="1">k := math.Round(n.y / (2 * math.Pi))
         r := Sub(n, MulFloat(scalb(Pi, -1), k))
 
         // Argument halving.
@@ -730,6 +736,24 @@ func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
                 return Neg(cos), sin</span>
         }
 }
+
+// Sin returns the sine of the radian argument n.
+func Sin(n Number) Number <span class="cov0" title="0">{
+        sin, _ := Sincos(n)
+        return sin
+}</span>
+
+// Cos returns the cosine of the radian argument n.
+func Cos(n Number) Number <span class="cov0" title="0">{
+        _, cos := Sincos(n)
+        return cos
+}</span>
+
+// Tan returns the tangent of the radian argument n.
+func Tan(n Number) Number <span class="cov0" title="0">{
+        sin, cos := Sincos(n)
+        return Div(sin, cos)
+}</span>
 </pre>
 		
 		</div>
