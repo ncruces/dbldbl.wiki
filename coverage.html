@@ -69,7 +69,7 @@
 				
 				<option value="file6">github.com/ncruces/dbldbl/pow.go (100.0%)</option>
 				
-				<option value="file7">github.com/ncruces/dbldbl/trig.go (52.2%)</option>
+				<option value="file7">github.com/ncruces/dbldbl/trig.go (60.0%)</option>
 				
 				</select>
 			</div>
@@ -710,25 +710,31 @@ func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
         }
 
         // Range reduction modulo π/2.
-        <span class="cov8" title="1">k := math.Round(n.y / (2 * math.Pi))
+        <span class="cov8" title="1">k := math.Round(n.y / (math.Pi * 0.5))
         r := Sub(n, MulFloat(scalb(Pi, -1), k))
 
-        // Argument halving.
-        const nHalvings = 80
-        sin = scalb(r, -nHalvings) // sin(r) ≈ r
-        cos = Float(1)             // cos(r) ≈ 1
+        // Halve the angle until it is less than 2⁻⁵³.
+        var halvings int8
+        if _, e := math.Frexp(r.y); e &gt; -53 </span><span class="cov8" title="1">{
+                halvings = int8(53 + e)
+        }</span>
+
+        // These approximations are good enough for 107-bits of precision.
+        <span class="cov8" title="1">sin = scalb(r, -halvings) // sin(r) ≈ r
+        cos = Float(1)            // cos(r) ≈ 1
 
         // Angle doubling.
-        for range nHalvings </span><span class="cov8" title="1">{
+        // The cosine formula offers the best numeric stability.
+        for range halvings </span><span class="cov8" title="1">{
                 s, c := sin, cos
-                sin = scalb(Mul(s, c), 1) // sin(2⋅t) = 2⋅sin(t)⋅cos(t)
-                cos = Sub(Sqr(c), Sqr(s)) // cos(2⋅t) = cos²(t) - sin²(t)
+                sin = scalb(Mul(s, c), 1)                // sin(2⋅t) = 2⋅sin(t)⋅cos(t)
+                cos = Neg(SubFloat(scalb(Sqr(s), 1), 1)) // cos(2⋅t) = 1 - 2⋅sin²(t)
         }</span>
 
         <span class="cov8" title="1">switch int64(k) &amp; 3 </span>{
         default:<span class="cov8" title="1">
                 return sin, cos</span>
-        case 1:<span class="cov0" title="0">
+        case 1:<span class="cov8" title="1">
                 return cos, Neg(sin)</span>
         case 2:<span class="cov0" title="0">
                 return Neg(sin), Neg(cos)</span>
