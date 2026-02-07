@@ -69,7 +69,7 @@
 				
 				<option value="file6">github.com/ncruces/dbldbl/pow.go (100.0%)</option>
 				
-				<option value="file7">github.com/ncruces/dbldbl/trig.go (64.3%)</option>
+				<option value="file7">github.com/ncruces/dbldbl/trig.go (37.5%)</option>
 				
 				</select>
 			</div>
@@ -732,7 +732,7 @@ import "math"
 func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
         switch </span>{
         case n.y == 0:<span class="cov0" title="0">
-                return n, Float(1)</span> // return ±0.0, 1.0
+                return n, Float(1)</span> // ±0.0, 1.0
         case IsNaN(n) || IsInf(n, 0):<span class="cov0" title="0">
                 return NaN(), NaN()</span>
         }
@@ -744,16 +744,15 @@ func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
 
         // Halve the angle until it is less than 2⁻⁵³.
         var halvings int8
-        if _, e := math.Frexp(r.y); e &gt; -53 </span><span class="cov8" title="1">{
+        if _, e := math.Frexp(r.y); r.y != 0 &amp;&amp; e &gt; -53 </span><span class="cov8" title="1">{
                 halvings = int8(53 + e)
         }</span>
 
-        // These approximations are good enough for 107-bits of precision.
+        // For |r|&lt;2⁻⁵³ these are accurate to 107 bits.
         <span class="cov8" title="1">sin = scalb(r, -halvings) // sin(r) ≈ r
         cos = Float(1)            // cos(r) ≈ 1
 
-        // Angle doubling.
-        // The cosine formula offers the best numeric stability.
+        // Double-angle formulae.
         for range halvings </span><span class="cov8" title="1">{
                 s, c := sin, cos
                 sin = scalb(Mul(s, c), 1)                // sin(2⋅t) = 2⋅sin(t)⋅cos(t)
@@ -791,6 +790,50 @@ func Tan(n Number) Number <span class="cov0" title="0">{
         sin, cos := Sincos(n)
         return Div(sin, cos)
 }</span>
+
+// Asin returns the arcsine, in radians, of n (approximate).
+func Asin(n Number) Number <span class="cov0" title="0">{
+        y := math.Asin(n.y)
+        if y == 0 || !isFinite(y) </span><span class="cov0" title="0">{
+                return Number{y: y}
+        }</span>
+        // Newton's method: y + (n-sin(y)) / cos(y)
+        <span class="cov0" title="0">sin, cos := Sincos(Float(y))
+        t := Sub(n, sin)
+        return twoSumQuick(y, t.y/cos.y)</span>
+}
+
+// Acos returns the arccosine, in radians, of n (approximate).
+func Acos(n Number) Number <span class="cov0" title="0">{
+        // acos(n) = π/2 - asin(n)
+        halfPi := Number{Pi.y / 2, Pi.x / 2}
+        return Sub(halfPi, Asin(n))
+}</span>
+
+// Atan returns the arctangent, in radians, of n (approximate).
+func Atan(n Number) Number <span class="cov0" title="0">{
+        y := math.Atan(n.y)
+        if y == 0 || !isFinite(y) </span><span class="cov0" title="0">{
+                return Number{y: y}
+        }</span>
+        // Newton's method: y + (n-tan(y)) ⋅ cos²(y)
+        <span class="cov0" title="0">sin, cos := Sincos(Float(y))
+        t := Sub(n, Div(sin, cos))
+        return twoSumQuick(y, t.y*cos.y*cos.y)</span>
+}
+
+// Atan2 returns the arc tangent of y/x, using the signs of the two
+// to determine the quadrant of the return value (approximate).
+func Atan2(y, x Number) Number <span class="cov0" title="0">{
+        z := math.Atan2(y.y, x.y)
+        if z == 0 || !isFinite(z) </span><span class="cov0" title="0">{
+                return Number{y: z}
+        }</span>
+        // Newton's method: z + (y-x⋅tan(z)) / x ⋅ cos²(z)
+        <span class="cov0" title="0">sin, cos := Sincos(Float(z))
+        t := Sub(y, Mul(x, Div(sin, cos)))
+        return twoSumQuick(z, t.y/x.y*cos.y*cos.y)</span>
+}
 </pre>
 		
 		</div>
