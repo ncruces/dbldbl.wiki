@@ -652,15 +652,12 @@ func Pow(b Number, n Number) Number <span class="cov8" title="1">{
         case b.y == 0:<span class="cov8" title="1">
                 switch </span>{
                 case n.y &lt; 0:<span class="cov8" title="1">
-                        if isOddInteger(n) </span><span class="cov8" title="1">{
-                                if math.Signbit(b.y) </span><span class="cov8" title="1">{
-                                        return Inf(-1)
-                                }</span>
-                                <span class="cov8" title="1">return Inf(1)</span>
-                        }
+                        if math.Signbit(b.y) &amp;&amp; isOddInteger(n) </span><span class="cov8" title="1">{
+                                return Inf(-1)
+                        }</span>
                         <span class="cov8" title="1">return Inf(1)</span>
                 case n.y &gt; 0:<span class="cov8" title="1">
-                        if isOddInteger(n) </span><span class="cov8" title="1">{
+                        if math.Signbit(b.y) &amp;&amp; isOddInteger(n) </span><span class="cov8" title="1">{
                                 return b
                         }</span>
                         <span class="cov8" title="1">return Number{}</span>
@@ -669,7 +666,7 @@ func Pow(b Number, n Number) Number <span class="cov8" title="1">{
                 switch </span>{
                 case b == Float(-1):<span class="cov8" title="1">
                         return Float(1)</span>
-                case (AddFloat(Abs(b), -1).y &lt; 0) == IsInf(n, 1):<span class="cov8" title="1">
+                case (SubFloat(1, Abs(b)).y &gt; 0) == IsInf(n, 1):<span class="cov8" title="1">
                         return Number{}</span>
                 default:<span class="cov8" title="1">
                         return Inf(1)</span>
@@ -775,19 +772,19 @@ func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
         }
 }
 
-// Sin returns the sine of the radian argument n.
+// Sin returns the sine of the radian argument n (approximate).
 func Sin(n Number) Number <span class="cov8" title="1">{
         sin, _ := Sincos(n)
         return sin
 }</span>
 
-// Cos returns the cosine of the radian argument n.
+// Cos returns the cosine of the radian argument n (approximate).
 func Cos(n Number) Number <span class="cov8" title="1">{
         _, cos := Sincos(n)
         return cos
 }</span>
 
-// Tan returns the tangent of the radian argument n.
+// Tan returns the tangent of the radian argument n (approximate).
 func Tan(n Number) Number <span class="cov8" title="1">{
         sin, cos := Sincos(n)
         return Div(sin, cos)
@@ -811,13 +808,11 @@ func Atan(n Number) Number <span class="cov8" title="1">{
         case n.y == 0:<span class="cov8" title="1">
                 return n</span>
         case n.y &lt; 0:<span class="cov8" title="1">
+                // atan(θ) = -atan(-θ)
                 return Neg(Atan(Neg(n)))</span>
         case n.y &gt; 1:<span class="cov8" title="1">
-                if IsInf(n, 1) </span><span class="cov8" title="1">{
-                        return halfPi
-                }</span>
-                // atan(θ) = π/2 - atan(1/θ) for n &gt; 1.
-                <span class="cov8" title="1">return Sub(halfPi, Atan(Inv(n)))</span>
+                // atan(θ) = π/2 - atan(1/θ), if θ&gt;0
+                return Sub(halfPi, Atan(Inv(n)))</span>
         case IsNaN(n):<span class="cov8" title="1">
                 return NaN()</span>
         }
@@ -837,14 +832,30 @@ func Atan(n Number) Number <span class="cov8" title="1">{
 // Atan2 returns the arc tangent of y/x, using the signs of the two
 // to determine the quadrant of the return value (approximate).
 func Atan2(y, x Number) Number <span class="cov8" title="1">{
-        z := Atan(Div(y, x))
         switch </span>{
-        case x.y &gt;= 0:<span class="cov8" title="1">
+        case y.y == 0 &amp;&amp; x.y == 0:<span class="cov8" title="1">
+                switch </span>{
+                case !math.Signbit(x.y):<span class="cov8" title="1">
+                        return Number{y: math.Copysign(0, y.y)}</span>
+                case math.Signbit(y.y):<span class="cov8" title="1">
+                        return Neg(Pi)</span>
+                default:<span class="cov8" title="1">
+                        return Pi</span>
+                }
+        case IsInf(y, 0) &amp;&amp; IsInf(x, 0):<span class="cov8" title="1">
+                y = Number{y: math.Copysign(1, y.y)}
+                x = Number{y: math.Copysign(1, x.y)}</span>
+        }
+
+        <span class="cov8" title="1">z := Atan(Div(y, x))
+
+        switch </span>{
+        case !math.Signbit(x.y):<span class="cov8" title="1">
                 return z</span>
-        case y.y &gt;= 0:<span class="cov8" title="1">
-                return Add(z, Pi)</span>
-        default:<span class="cov8" title="1">
+        case math.Signbit(y.y):<span class="cov8" title="1">
                 return Sub(z, Pi)</span>
+        default:<span class="cov8" title="1">
+                return Add(z, Pi)</span>
         }
 }
 </pre>
