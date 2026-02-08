@@ -811,7 +811,7 @@ func Atan(n Number) Number <span class="cov8" title="1">{
 
         // Reduce the argument until it is less than 2⁻⁵³.
         <span class="cov8" title="1">var doublings int8
-        for math.Abs(n.y) &gt;= 0x1p-53 </span><span class="cov8" title="1">{
+        for math.Abs(n.y) &gt; 0x1p-53 </span><span class="cov8" title="1">{
                 // atan(θ) = 2·atan(θ/(1+√(1+θ²)))
                 n = Div(n, AddFloat(Sqrt(AddFloat(Sqr(n), 1)), 1))
                 doublings++
