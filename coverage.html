@@ -59,17 +59,19 @@
 				
 				<option value="file1">github.com/ncruces/dbldbl/fmt.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/dbldbl/kern.go (100.0%)</option>
+				<option value="file2">github.com/ncruces/dbldbl/hyp.go (95.8%)</option>
 				
-				<option value="file3">github.com/ncruces/dbldbl/log.go (100.0%)</option>
+				<option value="file3">github.com/ncruces/dbldbl/kern.go (100.0%)</option>
 				
-				<option value="file4">github.com/ncruces/dbldbl/num.go (100.0%)</option>
+				<option value="file4">github.com/ncruces/dbldbl/log.go (100.0%)</option>
 				
-				<option value="file5">github.com/ncruces/dbldbl/op.go (100.0%)</option>
+				<option value="file5">github.com/ncruces/dbldbl/num.go (100.0%)</option>
 				
-				<option value="file6">github.com/ncruces/dbldbl/pow.go (100.0%)</option>
+				<option value="file6">github.com/ncruces/dbldbl/op.go (100.0%)</option>
 				
-				<option value="file7">github.com/ncruces/dbldbl/trig.go (100.0%)</option>
+				<option value="file7">github.com/ncruces/dbldbl/pow.go (100.0%)</option>
+				
+				<option value="file8">github.com/ncruces/dbldbl/trig.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -134,6 +136,132 @@ func (n Number) GoString() string <span class="cov8" title="1">{
 
 import "math"
 
+// Sinh returns the hyperbolic sine of n (approximate).
+func Sinh(n Number) Number <span class="cov8" title="1">{
+        switch </span>{
+        case n.y == 0:<span class="cov8" title="1">
+                return n</span> // ±0
+        case IsNaN(n):<span class="cov8" title="1">
+                return n</span>
+        case IsInf(n, 0):<span class="cov8" title="1">
+                return n</span> // ±Inf
+        }
+
+        // For small |n| use Expm1 for better accuracy.
+        // sinh(n) = (expm1(n) + expm1(n)/(expm1(n)+1)) / 2
+        <span class="cov8" title="1">if math.Abs(n.y) &lt; 0.5 </span><span class="cov0" title="0">{
+                t := Expm1(n)
+                return scalb(Add(t, Div(t, AddFloat(t, 1))), -1)
+        }</span>
+
+        // For large |n| use (e^n - e^(-n)) / 2
+        <span class="cov8" title="1">ep := Exp(n)
+        en := Exp(Neg(n))
+        return scalb(Sub(ep, en), -1)</span>
+}
+
+// Cosh returns the hyperbolic cosine of n (approximate).
+func Cosh(n Number) Number <span class="cov8" title="1">{
+        switch </span>{
+        case n.y == 0:<span class="cov8" title="1">
+                return Float(1)</span> // cosh(±0) = 1
+        case IsNaN(n):<span class="cov8" title="1">
+                return n</span>
+        case IsInf(n, 0):<span class="cov8" title="1">
+                return Inf(1)</span> // cosh(±Inf) = +Inf
+        }
+
+        // cosh(n) = (e^n + e^(-n)) / 2
+        <span class="cov8" title="1">ep := Exp(n)
+        en := Exp(Neg(n))
+        return scalb(Add(ep, en), -1)</span>
+}
+
+// Tanh returns the hyperbolic tangent of n (approximate).
+func Tanh(n Number) Number <span class="cov8" title="1">{
+        switch </span>{
+        case n.y == 0:<span class="cov8" title="1">
+                return n</span> // ±0
+        case IsNaN(n):<span class="cov8" title="1">
+                return n</span>
+        case IsInf(n, 1):<span class="cov8" title="1">
+                return Float(1)</span> // tanh(+Inf) = +1
+        case IsInf(n, -1):<span class="cov8" title="1">
+                return Float(-1)</span> // tanh(-Inf) = -1
+        }
+
+        // For better accuracy: tanh(n) = expm1(2n) / (expm1(2n) + 2)
+        <span class="cov8" title="1">t := Expm1(scalb(n, 1))
+        return Div(t, AddFloat(t, 2))</span>
+}
+
+// Asinh returns the inverse hyperbolic sine of n (approximate).
+func Asinh(n Number) Number <span class="cov8" title="1">{
+        switch </span>{
+        case n.y == 0:<span class="cov8" title="1">
+                return n</span> // ±0
+        case IsNaN(n):<span class="cov8" title="1">
+                return n</span>
+        case IsInf(n, 0):<span class="cov8" title="1">
+                return n</span> // ±Inf
+        }
+
+        // For negative n: asinh(-n) = -asinh(n)
+        <span class="cov8" title="1">if n.y &lt; 0 </span><span class="cov8" title="1">{
+                return Neg(Asinh(Neg(n)))
+        }</span>
+
+        // For better accuracy: asinh(n) = log1p(n + n²/(√(n²+1)+1))
+        <span class="cov8" title="1">n2 := Sqr(n)
+        return Log1p(Add(n, Div(n2, AddFloat(Sqrt(AddFloat(n2, 1)), 1))))</span>
+}
+
+// Acosh returns the inverse hyperbolic cosine of n (approximate).
+func Acosh(n Number) Number <span class="cov8" title="1">{
+        switch </span>{
+        case n.y &lt; 1:<span class="cov8" title="1">
+                return NaN()</span> // acosh(n) = NaN if n &lt; 1
+        case n.y == 1 &amp;&amp; n.x == 0:<span class="cov8" title="1">
+                return Number{}</span> // acosh(1) = 0
+        case IsInf(n, 1):<span class="cov8" title="1">
+                return n</span> // acosh(+Inf) = +Inf
+        case IsNaN(n):<span class="cov8" title="1">
+                return n</span>
+        }
+
+        // For better accuracy: acosh(n) = log1p((n-1) + √((n-1)·(n+1)))
+        <span class="cov8" title="1">t := AddFloat(n, -1)
+        return Log1p(Add(t, Sqrt(Mul(t, AddFloat(n, 1)))))</span>
+}
+
+// Atanh returns the inverse hyperbolic tangent of n (approximate).
+func Atanh(n Number) Number <span class="cov8" title="1">{
+        switch </span>{
+        case n.y == 0:<span class="cov8" title="1">
+                return n</span> // ±0
+        case IsNaN(n):<span class="cov8" title="1">
+                return n</span>
+        case n.y == 1 &amp;&amp; n.x == 0:<span class="cov8" title="1">
+                return Inf(1)</span> // atanh(1) = +Inf
+        case n.y == -1 &amp;&amp; n.x == 0:<span class="cov8" title="1">
+                return Inf(-1)</span> // atanh(-1) = -Inf
+        }
+
+        // Check if |n| &gt; 1
+        <span class="cov8" title="1">absN := Abs(n)
+        if absN.y &gt; 1 || (absN.y == 1 &amp;&amp; absN.x &gt; 0) </span><span class="cov8" title="1">{
+                return NaN() // atanh(n) = NaN if |n| &gt; 1
+        }</span>
+
+        // For better accuracy: atanh(n) = log1p(2n/(1-n)) / 2
+        <span class="cov8" title="1">return scalb(Log1p(Div(scalb(n, 1), SubFloat(1, n))), -1)</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package dbldbl
+
+import "math"
+
 func twoSumQuick(x, y float64) Number <span class="cov8" title="1">{
         // log₂|x| ≥ log₂|y|
         r := x + y
@@ -177,7 +305,7 @@ func twoFMAQuick(x, y float64, n Number) Number <span class="cov8" title="1">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file3" style="display: none">package dbldbl
+		<pre class="file" id="file4" style="display: none">package dbldbl
 
 import "math"
 
@@ -263,7 +391,7 @@ func agm(a, g Number) Number <span class="cov8" title="1">{
 }
 </pre>
 		
-		<pre class="file" id="file4" style="display: none">// Package dbldbl provides double-double precision arithmetic.
+		<pre class="file" id="file5" style="display: none">// Package dbldbl provides double-double precision arithmetic.
 package dbldbl
 
 // Number is a double-double precision number.
@@ -310,7 +438,7 @@ func (n Number) Uint() uint64 <span class="cov8" title="1">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file5" style="display: none">package dbldbl
+		<pre class="file" id="file6" style="display: none">package dbldbl
 
 import "math"
 
@@ -628,7 +756,7 @@ func scalb(n Number, i int8) Number <span class="cov8" title="1">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file6" style="display: none">package dbldbl
+		<pre class="file" id="file7" style="display: none">package dbldbl
 
 import "math"
 
@@ -716,7 +844,7 @@ func isOddFloat(x float64) bool <span class="cov8" title="1">{
 }</span>
 </pre>
 		
-		<pre class="file" id="file7" style="display: none">package dbldbl
+		<pre class="file" id="file8" style="display: none">package dbldbl
 
 import "math"
 
