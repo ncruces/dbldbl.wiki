@@ -69,7 +69,7 @@
 				
 				<option value="file6">github.com/ncruces/dbldbl/pow.go (100.0%)</option>
 				
-				<option value="file7">github.com/ncruces/dbldbl/trig.go (58.3%)</option>
+				<option value="file7">github.com/ncruces/dbldbl/trig.go (100.0%)</option>
 				
 				</select>
 			</div>
@@ -109,6 +109,9 @@ var (
 
         Ln2  = Number{0.6931471805599453, 2.3190468138462996e-17} // https://oeis.org/A002162
         Ln10 = Number{2.302585092994046, -2.1707562233822494e-16} // https://oeis.org/A002392
+
+        twoPi  = Number{Pi.y * 2, Pi.x * 2}
+        halfPi = Number{Pi.y / 2, Pi.x / 2}
 )
 </pre>
 		
@@ -237,7 +240,7 @@ func Log1p(n Number) Number <span class="cov8" title="1">{
                 return n</span>
         }
         // log(1+n) = n⋅log(u)/(u-1), u=1+n
-        <span class="cov8" title="1">return Div(Mul(n, Log(u)), SubFloat(u, 1))</span>
+        <span class="cov8" title="1">return Div(Mul(n, Log(u)), AddFloat(u, -1))</span>
 }
 
 // Expm1 returns eⁿ-1, the base-e exponential of n minus 1 (approximate).
@@ -248,7 +251,7 @@ func Expm1(n Number) Number <span class="cov8" title="1">{
         case y == 0 || !isFinite(y):<span class="cov8" title="1">
                 return Number{y: y}</span>
         case y == -1:<span class="cov8" title="1">
-                return SubFloat(Exp(n), 1)</span>
+                return AddFloat(Exp(n), -1)</span>
         }
         // Newton's method: y + (y+1)⋅(n-log1p(y))
         <span class="cov8" title="1">t := Sub(n, Log1p(Float(y)))
@@ -453,12 +456,12 @@ func SubFloats(a, b float64) Number <span class="cov8" title="1">{
 }
 
 // SubFloat returns the difference of a and b (exactly rounded).
-func SubFloat(a Number, b float64) Number <span class="cov8" title="1">{
-        s := twoDiff(a.y, b)
+func SubFloat(a float64, b Number) Number <span class="cov8" title="1">{
+        s := twoDiff(a, b.y)
         if !isFinite(s.y) </span><span class="cov8" title="1">{
                 return Number{y: s.y}
         }</span>
-        <span class="cov8" title="1">return twoSumQuick(s.y, s.x+a.x)</span>
+        <span class="cov8" title="1">return twoSumQuick(s.y, s.x-b.x)</span>
 }
 
 // Sub returns the difference of a and b (exactly rounded).
@@ -666,7 +669,7 @@ func Pow(b Number, n Number) Number <span class="cov8" title="1">{
                 switch </span>{
                 case b == Float(-1):<span class="cov8" title="1">
                         return Float(1)</span>
-                case (SubFloat(Abs(b), 1).y &lt; 0) == IsInf(n, 1):<span class="cov8" title="1">
+                case (AddFloat(Abs(b), -1).y &lt; 0) == IsInf(n, 1):<span class="cov8" title="1">
                         return Number{}</span>
                 default:<span class="cov8" title="1">
                         return Inf(1)</span>
@@ -738,8 +741,7 @@ func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
         }
 
         // Range reduction modulo π/2.
-        <span class="cov8" title="1">halfPi := Number{Pi.y / 2, Pi.x / 2}
-        k := Round(Div(n, halfPi))
+        <span class="cov8" title="1">k := Round(Div(n, halfPi))
         r := Sub(n, Mul(halfPi, k))
 
         // Halve the angle until it is less than 2⁻⁵³.
@@ -748,15 +750,15 @@ func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
                 halvings = int8(53 + e)
         }</span>
 
-        // For |r|&lt;2⁻⁵³ these are accurate to 107 bits.
-        <span class="cov8" title="1">sin = scalb(r, -halvings) // sin(r) ≈ r
-        cos = Float(1)            // cos(r) ≈ 1
+        // For |θ|&lt;2⁻⁵³ these are accurate to 107 bits.
+        <span class="cov8" title="1">sin = scalb(r, -halvings) // sin(θ) ≈ θ
+        cos = Float(1)            // cos(θ) ≈ 1
 
         // Double-angle formulae.
         for range halvings </span><span class="cov8" title="1">{
                 s, c := sin, cos
-                sin = scalb(Mul(s, c), 1)                // sin(2⋅t) = 2⋅sin(t)⋅cos(t)
-                cos = Neg(SubFloat(scalb(Sqr(s), 1), 1)) // cos(2⋅t) = 1 - 2⋅sin²(t)
+                sin = scalb(Mul(s, c), 1)           // sin(2⋅t) = 2⋅sin(θ)⋅cos(θ)
+                cos = SubFloat(1, scalb(Sqr(s), 1)) // cos(2⋅t) = 1 - 2⋅sin²(θ)
         }</span>
 
         <span class="cov8" title="1">yi, _ := math.Modf(k.y)
@@ -792,47 +794,58 @@ func Tan(n Number) Number <span class="cov8" title="1">{
 }</span>
 
 // Asin returns the arcsine, in radians, of n (approximate).
-func Asin(n Number) Number <span class="cov0" title="0">{
-        y := math.Asin(n.y)
-        if y == 0 || !isFinite(y) </span><span class="cov0" title="0">{
-                return Number{y: y}
-        }</span>
-        // Newton's method: y + (n-sin(y)) / cos(y)
-        <span class="cov0" title="0">sin, cos := Sincos(Float(y))
-        t := Sub(n, sin)
-        return twoSumQuick(y, t.y/cos.y)</span>
-}
+func Asin(n Number) Number <span class="cov8" title="1">{
+        // asin(θ) = atan2(θ, √(1-θ²))
+        return Atan2(n, Sqrt(SubFloat(1, Sqr(n))))
+}</span>
 
 // Acos returns the arccosine, in radians, of n (approximate).
-func Acos(n Number) Number <span class="cov0" title="0">{
-        // acos(n) = π/2 - asin(n)
-        halfPi := Number{Pi.y / 2, Pi.x / 2}
-        return Sub(halfPi, Asin(n))
+func Acos(n Number) Number <span class="cov8" title="1">{
+        // acos(θ) = atan2(√(1-θ²), θ)
+        return Atan2(Sqrt(SubFloat(1, Sqr(n))), n)
 }</span>
 
 // Atan returns the arctangent, in radians, of n (approximate).
-func Atan(n Number) Number <span class="cov0" title="0">{
-        y := math.Atan(n.y)
-        if y == 0 || !isFinite(y) </span><span class="cov0" title="0">{
-                return Number{y: y}
+func Atan(n Number) Number <span class="cov8" title="1">{
+        switch </span>{
+        case n.y == 0:<span class="cov8" title="1">
+                return n</span>
+        case n.y &lt; 0:<span class="cov8" title="1">
+                return Neg(Atan(Neg(n)))</span>
+        case n.y &gt; 1:<span class="cov8" title="1">
+                if IsInf(n, 1) </span><span class="cov8" title="1">{
+                        return halfPi
+                }</span>
+                // atan(θ) = π/2 - atan(1/θ) for n &gt; 1.
+                <span class="cov8" title="1">return Sub(halfPi, Atan(Inv(n)))</span>
+        case IsNaN(n):<span class="cov8" title="1">
+                return NaN()</span>
+        }
+
+        // Reduce the argument until it is less than 2⁻⁵³.
+        <span class="cov8" title="1">var doublings int8
+        for math.Abs(n.y) &gt;= 0x1p-53 </span><span class="cov8" title="1">{
+                // atan(θ) = 2·atan(θ/(1+√(1+θ²)))
+                n = Div(n, AddFloat(Sqrt(AddFloat(Sqr(n), 1)), 1))
+                doublings++
         }</span>
-        // Newton's method: y + (n-tan(y)) ⋅ cos²(y)
-        <span class="cov0" title="0">sin, cos := Sincos(Float(y))
-        t := Sub(n, Div(sin, cos))
-        return twoSumQuick(y, t.y*cos.y*cos.y)</span>
+
+        // For |θ|&lt;2⁻⁵³ this is accurate to 107 bits
+        <span class="cov8" title="1">return scalb(n, doublings)</span> // atan(θ) ≈ θ
 }
 
 // Atan2 returns the arc tangent of y/x, using the signs of the two
 // to determine the quadrant of the return value (approximate).
-func Atan2(y, x Number) Number <span class="cov0" title="0">{
-        z := math.Atan2(y.y, x.y)
-        if z == 0 || !isFinite(z) </span><span class="cov0" title="0">{
-                return Number{y: z}
-        }</span>
-        // Newton's method: z + (y-x⋅tan(z)) / x ⋅ cos²(z)
-        <span class="cov0" title="0">sin, cos := Sincos(Float(z))
-        t := Sub(y, Mul(x, Div(sin, cos)))
-        return twoSumQuick(z, t.y/x.y*cos.y*cos.y)</span>
+func Atan2(y, x Number) Number <span class="cov8" title="1">{
+        z := Atan(Div(y, x))
+        switch </span>{
+        case x.y &gt;= 0:<span class="cov8" title="1">
+                return z</span>
+        case y.y &gt;= 0:<span class="cov8" title="1">
+                return Add(z, Pi)</span>
+        default:<span class="cov8" title="1">
+                return Sub(z, Pi)</span>
+        }
 }
 </pre>
 		
