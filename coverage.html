@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/ncruces/dbldbl/fmt.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/dbldbl/hyp.go (95.8%)</option>
+				<option value="file2">github.com/ncruces/dbldbl/hyp.go (100.0%)</option>
 				
 				<option value="file3">github.com/ncruces/dbldbl/kern.go (100.0%)</option>
 				
@@ -138,59 +138,28 @@ import "math"
 
 // Sinh returns the hyperbolic sine of n (approximate).
 func Sinh(n Number) Number <span class="cov8" title="1">{
-        switch </span>{
-        case n.y == 0:<span class="cov8" title="1">
-                return n</span> // ±0
-        case IsNaN(n):<span class="cov8" title="1">
-                return n</span>
-        case IsInf(n, 0):<span class="cov8" title="1">
-                return n</span> // ±Inf
-        }
-
-        // For small |n| use Expm1 for better accuracy.
-        // sinh(n) = (expm1(n) + expm1(n)/(expm1(n)+1)) / 2
-        <span class="cov8" title="1">if math.Abs(n.y) &lt; 0.5 </span><span class="cov0" title="0">{
-                t := Expm1(n)
-                return scalb(Add(t, Div(t, AddFloat(t, 1))), -1)
+        t := Expm1(n)
+        if t.y == 0 || !isFinite(t.y) </span><span class="cov8" title="1">{
+                return Number{y: math.Copysign(t.y, n.y)}
         }</span>
-
-        // For large |n| use (e^n - e^(-n)) / 2
-        <span class="cov8" title="1">ep := Exp(n)
-        en := Exp(Neg(n))
-        return scalb(Sub(ep, en), -1)</span>
+        <span class="cov8" title="1">t2 := scalb(t, -1)
+        return Add(t2, Div(t2, AddFloat(t, 1)))</span>
 }
 
 // Cosh returns the hyperbolic cosine of n (approximate).
 func Cosh(n Number) Number <span class="cov8" title="1">{
-        switch </span>{
-        case n.y == 0:<span class="cov8" title="1">
-                return Float(1)</span> // cosh(±0) = 1
-        case IsNaN(n):<span class="cov8" title="1">
-                return n</span>
-        case IsInf(n, 0):<span class="cov8" title="1">
-                return Inf(1)</span> // cosh(±Inf) = +Inf
-        }
-
-        // cosh(n) = (e^n + e^(-n)) / 2
-        <span class="cov8" title="1">ep := Exp(n)
-        en := Exp(Neg(n))
-        return scalb(Add(ep, en), -1)</span>
-}
+        t := Exp(Abs(n))
+        return Add(scalb(t, -1), scalb(Inv(t), -1))
+}</span>
 
 // Tanh returns the hyperbolic tangent of n (approximate).
 func Tanh(n Number) Number <span class="cov8" title="1">{
         switch </span>{
         case n.y == 0:<span class="cov8" title="1">
-                return n</span> // ±0
-        case IsNaN(n):<span class="cov8" title="1">
                 return n</span>
-        case IsInf(n, 1):<span class="cov8" title="1">
-                return Float(1)</span> // tanh(+Inf) = +1
-        case IsInf(n, -1):<span class="cov8" title="1">
-                return Float(-1)</span> // tanh(-Inf) = -1
+        case math.Abs(n.y) &gt; 100:<span class="cov8" title="1">
+                return Number{y: math.Copysign(1, n.y)}</span>
         }
-
-        // For better accuracy: tanh(n) = expm1(2n) / (expm1(2n) + 2)
         <span class="cov8" title="1">t := Expm1(scalb(n, 1))
         return Div(t, AddFloat(t, 2))</span>
 }
@@ -853,22 +822,22 @@ func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
         switch </span>{
         case n.y == 0:<span class="cov8" title="1">
                 return n, Float(1)</span> // ±0.0, 1.0
-        case IsNaN(n) || IsInf(n, 0):<span class="cov8" title="1">
+        case !isFinite(n.y):<span class="cov8" title="1">
                 return NaN(), NaN()</span>
         }
 
         // Range reduction modulo π/2.
         <span class="cov8" title="1">k := Round(Div(n, halfPi))
-        r := Sub(n, Mul(halfPi, k))
+        t := Sub(n, Mul(halfPi, k))
 
         // Halve the angle until it is less than 2⁻⁵³.
         var halvings int8
-        if _, e := math.Frexp(r.y); r.y != 0 &amp;&amp; e &gt; -53 </span><span class="cov8" title="1">{
+        if _, e := math.Frexp(t.y); t.y != 0 &amp;&amp; e &gt; -53 </span><span class="cov8" title="1">{
                 halvings = int8(53 + e)
         }</span>
 
         // For |θ|&lt;2⁻⁵³ these are accurate to 107 bits.
-        <span class="cov8" title="1">sin = scalb(r, -halvings) // sin(θ) ≈ θ
+        <span class="cov8" title="1">sin = scalb(t, -halvings) // sin(θ) ≈ θ
         cos = Float(1)            // cos(θ) ≈ 1
 
         // Double-angle formulae.
@@ -956,7 +925,7 @@ func Atan2(y, x Number) Number <span class="cov8" title="1">{
         case y.y == 0 &amp;&amp; x.y == 0:<span class="cov8" title="1">
                 switch </span>{
                 case !math.Signbit(x.y):<span class="cov8" title="1">
-                        return Number{y: math.Copysign(0, y.y)}</span>
+                        return Number{y: y.y}</span>
                 case math.Signbit(y.y):<span class="cov8" title="1">
                         return Neg(Pi)</span>
                 default:<span class="cov8" title="1">
