@@ -138,12 +138,17 @@ import "math"
 
 // Sinh returns the hyperbolic sine of n (approximate).
 func Sinh(n Number) Number <span class="cov8" title="1">{
-        t := Expm1(n)
-        if t.y == 0 || !isFinite(t.y) </span><span class="cov8" title="1">{
-                return Number{y: math.Copysign(t.y, n.y)}
+        switch </span>{
+        case n.y == 0:<span class="cov8" title="1">
+                return n</span>
+        case n.y &lt; 0:<span class="cov8" title="1">
+                return Neg(Sinh(Neg(n)))</span>
+        }
+        <span class="cov8" title="1">if n = Expm1(n); !isFinite(n.y) </span><span class="cov8" title="1">{
+                return n
         }</span>
-        <span class="cov8" title="1">t2 := scalb(t, -1)
-        return Add(t2, Div(t2, AddFloat(t, 1)))</span>
+        <span class="cov8" title="1">t := scalb(n, -1)
+        return Add(t, Div(t, AddFloat(n, 1)))</span>
 }
 
 // Cosh returns the hyperbolic cosine of n (approximate).
@@ -329,7 +334,7 @@ func Log1p(n Number) Number <span class="cov8" title="1">{
                 return n</span>
         }
         // log(1+n) = n⋅log(u)/(u-1), u=1+n
-        <span class="cov8" title="1">return Div(Mul(n, Log(u)), AddFloat(u, -1))</span>
+        <span class="cov8" title="1">return Mul(n, Div(Log(u), AddFloat(u, -1)))</span>
 }
 
 // Expm1 returns eⁿ-1, the base-e exponential of n minus 1 (approximate).
@@ -340,7 +345,7 @@ func Expm1(n Number) Number <span class="cov8" title="1">{
         case y == 0 || !isFinite(y):<span class="cov8" title="1">
                 return Number{y: y}</span>
         case y == -1:<span class="cov8" title="1">
-                return AddFloat(Exp(n), -1)</span>
+                return SubFloats(math.Exp(n.y), 1)</span>
         }
         // Newton's method: y + (y+1)⋅(n-log1p(y))
         <span class="cov8" title="1">t := Sub(n, Log1p(Float(y)))
