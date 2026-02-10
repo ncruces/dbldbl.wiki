@@ -208,11 +208,10 @@ func Atanh(n Number) Number <span class="cov8" title="1">{
                 return Neg(Atanh(Neg(n)))</span>
         case n.y &gt; 1 || n.y == 1 &amp;&amp; n.x &gt; 0:<span class="cov8" title="1">
                 return NaN()</span>
-        case n.y == 1:<span class="cov8" title="1">
+        case n.y == 1 &amp;&amp; n.x == 0:<span class="cov8" title="1">
                 return Inf(1)</span>
         }
 
-        // For better accuracy: atanh(n) = log1p(2n/(1-n)) / 2
         <span class="cov8" title="1">return scalb(Log1p(Div(scalb(n, 1), SubFloat(1, n))), -1)</span>
 }
 </pre>
