@@ -144,17 +144,17 @@ func Sinh(n Number) Number <span class="cov8" title="1">{
         case n.y &lt; 0:<span class="cov8" title="1">
                 return Neg(Sinh(Neg(n)))</span>
         }
-        <span class="cov8" title="1">if n = Expm1(n); !isFinite(n.y) </span><span class="cov8" title="1">{
-                return n
+        <span class="cov8" title="1">t := Expm1(n)
+        if !isFinite(t.y) </span><span class="cov8" title="1">{
+                return t
         }</span>
-        <span class="cov8" title="1">t := scalb(n, -1)
-        return Add(t, Div(t, AddFloat(n, 1)))</span>
+        <span class="cov8" title="1">return scalb(Add(t, Div(t, AddFloat(t, 1))), -1)</span>
 }
 
 // Cosh returns the hyperbolic cosine of n (approximate).
 func Cosh(n Number) Number <span class="cov8" title="1">{
         t := Exp(Abs(n))
-        return Add(scalb(t, -1), scalb(Inv(t), -1))
+        return scalb(Add(t, Inv(t)), -1)
 }</span>
 
 // Tanh returns the hyperbolic tangent of n (approximate).
@@ -208,8 +208,8 @@ func Atanh(n Number) Number <span class="cov8" title="1">{
                 return Neg(Atanh(Neg(n)))</span>
         case n.y &gt; 1 || n.y == 1 &amp;&amp; n.x &gt; 0:<span class="cov8" title="1">
                 return NaN()</span>
-        case n.y == 1 &amp;&amp; n.x == 0:<span class="cov8" title="1">
-                return Inf(1)</span>
+        case n == Float(1):<span class="cov8" title="1">
+                return Inf(0)</span>
         }
 
         <span class="cov8" title="1">return scalb(Log1p(Div(scalb(n, 1), SubFloat(1, n))), -1)</span>
@@ -282,15 +282,17 @@ func Log(n Number) Number <span class="cov8" title="1">{
                 return Neg(Log(Inv(n)))</span>
         }
 
+        // Reduce the argument until it is less than 2⁻⁵⁵.
         <span class="cov8" title="1">var halvings int8
-        for n.y &gt; 0x1p-54 </span><span class="cov8" title="1">{
-                n = Sqr(n)
-                halvings--
+        for n.y &gt; 0x1p-55 </span><span class="cov8" title="1">{
+                n = Sqr(n) // log(n) = log(n²)/2
+                halvings++
         }</span>
 
-        // log(1/n) = π / 2⋅AGM(1, 4⋅n)
-        <span class="cov8" title="1">n = Div(Pi, agm(Float(1), scalb(n, 2)))
-        return Neg(scalb(n, halvings-1))</span>
+        // For n&lt;2⁻⁵⁵ this is accurate to 107 bits:
+        // log(1/n) ≈ π / 2⋅AGM(1, 4⋅n)
+        <span class="cov8" title="1">n = Div(halfPi, agm(Float(1), scalb(n, 2)))
+        return Neg(scalb(n, -halvings))</span> // log(n) = -log(1/n)
 }
 
 // Exp returns eⁿ, the base-e exponential of n (approximate).
@@ -312,9 +314,7 @@ func Log1p(n Number) Number <span class="cov8" title="1">{
         switch </span>{
         case u.y &lt; 0:<span class="cov8" title="1">
                 return NaN()</span>
-        case u == Float(1):<span class="cov8" title="1">
-                return n</span>
-        case !isFinite(u.y):<span class="cov8" title="1">
+        case u == Float(1) || !isFinite(u.y):<span class="cov8" title="1">
                 return n</span>
         }
         // log(1+n) = n⋅log(u)/(u-1), u=1+n
@@ -337,7 +337,7 @@ func Expm1(n Number) Number <span class="cov8" title="1">{
 }
 
 func agm(a, g Number) Number <span class="cov8" title="1">{
-        // https://en.wikipedia.org/wiki/Arithmetic%E2%80%93geometric_mean
+        // https://en.wikipedia.org/wiki/Arithmetic–geometric_mean
         for </span><span class="cov8" title="1">{
                 t := scalb(Add(a, g), -1)
                 if t == a </span><span class="cov8" title="1">{
@@ -728,14 +728,13 @@ func Pow(b Number, n Number) Number <span class="cov8" title="1">{
         case IsNaN(b) || IsNaN(n):<span class="cov8" title="1">
                 return NaN()</span>
         case b.y == 0:<span class="cov8" title="1">
-                switch </span>{
-                case n.y &lt; 0:<span class="cov8" title="1">
-                        if math.Signbit(b.y) &amp;&amp; isOddInteger(n) </span><span class="cov8" title="1">{
+                if math.Signbit(n.y) </span><span class="cov8" title="1">{
+                        if isOddInteger(n) &amp;&amp; math.Signbit(b.y) </span><span class="cov8" title="1">{
                                 return Inf(-1)
                         }</span>
-                        <span class="cov8" title="1">return Inf(1)</span>
-                case n.y &gt; 0:<span class="cov8" title="1">
-                        if math.Signbit(b.y) &amp;&amp; isOddInteger(n) </span><span class="cov8" title="1">{
+                        <span class="cov8" title="1">return Inf(0)</span>
+                } else<span class="cov8" title="1"> {
+                        if isOddInteger(n) </span><span class="cov8" title="1">{
                                 return b
                         }</span>
                         <span class="cov8" title="1">return Number{}</span>
@@ -747,17 +746,17 @@ func Pow(b Number, n Number) Number <span class="cov8" title="1">{
                 case (SubFloat(1, Abs(b)).y &gt; 0) == IsInf(n, 1):<span class="cov8" title="1">
                         return Number{}</span>
                 default:<span class="cov8" title="1">
-                        return Inf(1)</span>
+                        return Inf(0)</span>
                 }
         case IsInf(b, 0):<span class="cov8" title="1">
-                if IsInf(b, -1) </span><span class="cov8" title="1">{
-                        return Pow(Float(1/b.y), Neg(n)) // Pow(-0, -n)
-                }</span>
-                <span class="cov8" title="1">switch </span>{
+                switch </span>{
+                case IsInf(b, -1):<span class="cov8" title="1">
+                        var neg0 = Float(math.Copysign(0, -1))
+                        return Pow(neg0, Neg(n))</span>
                 case n.y &lt; 0:<span class="cov8" title="1">
                         return Number{}</span>
                 case n.y &gt; 0:<span class="cov8" title="1">
-                        return Inf(1)</span>
+                        return Inf(0)</span>
                 }
         case n == Float(+0.5):<span class="cov8" title="1">
                 return Sqrt(b)</span>
@@ -810,7 +809,7 @@ import "math"
 func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
         switch </span>{
         case n.y == 0:<span class="cov8" title="1">
-                return n, Float(1)</span> // ±0.0, 1.0
+                return n, Float(1)</span>
         case !isFinite(n.y):<span class="cov8" title="1">
                 return NaN(), NaN()</span>
         }
