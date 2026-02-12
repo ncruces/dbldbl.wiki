@@ -59,7 +59,7 @@
 				
 				<option value="file1">github.com/ncruces/dbldbl/fmt.go (100.0%)</option>
 				
-				<option value="file2">github.com/ncruces/dbldbl/hyp.go (96.9%)</option>
+				<option value="file2">github.com/ncruces/dbldbl/hyp.go (100.0%)</option>
 				
 				<option value="file3">github.com/ncruces/dbldbl/kern.go (100.0%)</option>
 				
@@ -174,7 +174,7 @@ func Asinh(n Number) Number <span class="cov8" title="1">{
         switch </span>{
         case n.y == 0 || !isFinite(n.y):<span class="cov8" title="1">
                 return n</span>
-        case n.y &lt; 0:<span class="cov0" title="0">
+        case n.y &lt; 0:<span class="cov8" title="1">
                 return Neg(Asinh(Neg(n)))</span>
         case n.y &gt; 100:<span class="cov8" title="1">
                 return Add(Log(n), Ln2)</span>
@@ -405,9 +405,14 @@ func Neg(n Number) Number <span class="cov8" title="1">{
         return Number{-n.y, 0 - n.x}
 }</span>
 
+// Signbit reports whether x is negative or negative zero.
+func Signbit(n Number) bool <span class="cov8" title="1">{
+        return math.Signbit(n.y)
+}</span>
+
 // Abs returns the absolute value of n (exact).
 func Abs(n Number) Number <span class="cov8" title="1">{
-        if math.Signbit(n.y) </span><span class="cov8" title="1">{
+        if Signbit(n) </span><span class="cov8" title="1">{
                 return Neg(n)
         }</span>
         <span class="cov8" title="1">return n</span>
@@ -457,7 +462,7 @@ func Ceil(n Number) Number <span class="cov8" title="1">{
         <span class="cov8" title="1">return Number{y, math.Ceil(n.x)}</span>
 }
 
-// Round returns the nearest integer, rounding half away from zero (exact)..
+// Round returns the nearest integer, rounding half away from zero (exact).
 func Round(n Number) Number <span class="cov8" title="1">{
         y := math.Round(n.y)
 
@@ -728,8 +733,8 @@ func Pow(b Number, n Number) Number <span class="cov8" title="1">{
         case IsNaN(b) || IsNaN(n):<span class="cov8" title="1">
                 return NaN()</span>
         case b.y == 0:<span class="cov8" title="1">
-                if math.Signbit(n.y) </span><span class="cov8" title="1">{
-                        if isOddInteger(n) &amp;&amp; math.Signbit(b.y) </span><span class="cov8" title="1">{
+                if Signbit(n) </span><span class="cov8" title="1">{
+                        if isOddInteger(n) &amp;&amp; Signbit(b) </span><span class="cov8" title="1">{
                                 return Inf(-1)
                         }</span>
                         <span class="cov8" title="1">return Inf(0)</span>
@@ -770,6 +775,11 @@ func Pow(b Number, n Number) Number <span class="cov8" title="1">{
 
         <span class="cov8" title="1">return Exp(Mul(Log(b), n))</span>
 }
+
+// Pow10 returns 10ⁱ, the base-10 exponential of i (approximate).
+func Pow10(i int) Number <span class="cov8" title="1">{
+        return pow(Float(10), Int(int64(i)))
+}</span>
 
 func pow(b Number, n Number) Number <span class="cov8" title="1">{
         r := Float(1)
@@ -815,8 +825,9 @@ func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
         }
 
         // Range reduction modulo π/2.
-        <span class="cov8" title="1">k := Round(Div(n, halfPi))
-        t := Sub(n, Mul(halfPi, k))
+        <span class="cov8" title="1">twoOfPi := Number{0.6366197723675814, -3.935735335036497e-17}
+        k := Round(Mul(n, twoOfPi))
+        t := Sub(n, Mul(k, halfPi))
 
         // Halve the angle until it is less than 2⁻⁵³.
         var halvings int8
@@ -912,9 +923,9 @@ func Atan2(y, x Number) Number <span class="cov8" title="1">{
         switch </span>{
         case y.y == 0 &amp;&amp; x.y == 0:<span class="cov8" title="1">
                 switch </span>{
-                case !math.Signbit(x.y):<span class="cov8" title="1">
+                case !Signbit(x):<span class="cov8" title="1">
                         return y</span>
-                case !math.Signbit(y.y):<span class="cov8" title="1">
+                case !Signbit(y):<span class="cov8" title="1">
                         return Pi</span>
                 default:<span class="cov8" title="1">
                         return Neg(Pi)</span>
@@ -927,9 +938,9 @@ func Atan2(y, x Number) Number <span class="cov8" title="1">{
         <span class="cov8" title="1">z := Atan(Div(y, x))
 
         switch </span>{
-        case !math.Signbit(x.y):<span class="cov8" title="1">
+        case !Signbit(x):<span class="cov8" title="1">
                 return z</span>
-        case !math.Signbit(y.y):<span class="cov8" title="1">
+        case !Signbit(y):<span class="cov8" title="1">
                 return Add(z, Pi)</span>
         default:<span class="cov8" title="1">
                 return Sub(z, Pi)</span>
