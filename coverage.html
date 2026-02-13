@@ -100,21 +100,21 @@ func Inf(sign int) Number <span class="cov8" title="1">{
 }</span>
 
 var (
-        E   = Number{2.718281828459045, 1.4456468917292502e-16} // https://oeis.org/A001113
-        Pi  = Number{3.141592653589793, 1.2246467991473532e-16} // https://oeis.org/A000796
-        Phi = Number{1.618033988749895, -5.432115203682506e-17} // https://oeis.org/A001622
+        E   = Number{2.718281828459045, +0x1.4d57ee2b1013ap-53} // https://oeis.org/A001113
+        Pi  = Number{3.141592653589793, +0x1.1a62633145c07p-53} // https://oeis.org/A000796
+        Phi = Number{1.618033988749895, -0x1.f506319fcfd18p-55} // https://oeis.org/A001622
 
-        Sqrt2   = Number{1.4142135623730951, -9.667293313452913e-17} // https://oeis.org/A002193
-        SqrtE   = Number{1.6487212707001282, -4.731568479435833e-17} // https://oeis.org/A019774
-        SqrtPi  = Number{1.772453850905516, -7.666586499825799e-17}  // https://oeis.org/A002161
-        SqrtPhi = Number{1.272019649514069, -1.982284322743343e-17}  // https://oeis.org/A139339
+        Sqrt2   = Number{1.4142135623730951, -0x1.bdd3413b26456p-54} // https://oeis.org/A002193
+        SqrtE   = Number{1.6487212707001282, -0x1.b4690082a4906p-55} // https://oeis.org/A019774
+        SqrtPi  = Number{1.772453850905516, -0x1.618f13eb7ca89p-54}  // https://oeis.org/A002161
+        SqrtPhi = Number{1.272019649514069, -0x1.6daabafeede14p-56}  // https://oeis.org/A139339
 
-        Ln2  = Number{0.6931471805599453, 2.3190468138462996e-17} // https://oeis.org/A002162
-        Ln10 = Number{2.302585092994046, -2.1707562233822494e-16} // https://oeis.org/A002392
+        Ln2  = Number{0.6931471805599453, +0x1.abc9e3b39804p-56} // https://oeis.org/A002162
+        Ln10 = Number{2.302585092994046, -0x1.f48ad494ea3e9p-53} // https://oeis.org/A002392
 
         twoPi   = Number{Pi.y * 2, Pi.x * 2}
         halfPi  = Number{Pi.y / 2, Pi.x / 2}
-        twoOfPi = Number{0.6366197723675814, -3.935735335036497e-17} // https://oeis.org/A060294
+        twoOfPi = Number{0.6366197723675814, -0x1.6b01ec5417056p-55} // https://oeis.org/A060294
 )
 </pre>
 		
@@ -129,8 +129,14 @@ func (n Number) String() string <span class="cov8" title="1">{
 
 // GoString implements [fmt.GoStringer].
 func (n Number) GoString() string <span class="cov8" title="1">{
-        return "Number{" + strconv.FormatFloat(n.y, 'g', -1, 64) + ", " + strconv.FormatFloat(n.x, 'e', -1, 64) + "}"
-}</span>
+        y := strconv.FormatFloat(n.y, 'g', -1, 64)
+        x := strconv.FormatFloat(n.x, 'x', -1, 64)
+        sep := ", +"
+        if x[0] == '-' </span><span class="cov8" title="1">{
+                sep = sep[:2]
+        }</span>
+        <span class="cov8" title="1">return "Number{" + y + sep + x + "}"</span>
+}
 </pre>
 		
 		<pre class="file" id="file2" style="display: none">package dbldbl
@@ -149,13 +155,13 @@ func Sinh(n Number) Number <span class="cov8" title="1">{
         if !isFinite(t.y) </span><span class="cov8" title="1">{
                 return t
         }</span>
-        <span class="cov8" title="1">return scalb(Add(t, Div(t, AddFloat(t, 1))), -1)</span>
+        <span class="cov8" title="1">return shift(Add(t, Div(t, AddFloat(t, 1))), -1)</span>
 }
 
 // Cosh returns the hyperbolic cosine of n (approximate).
 func Cosh(n Number) Number <span class="cov8" title="1">{
         t := Exp(Abs(n))
-        return scalb(Add(t, Inv(t)), -1)
+        return shift(Add(t, Inv(t)), -1)
 }</span>
 
 // Tanh returns the hyperbolic tangent of n (approximate).
@@ -166,7 +172,7 @@ func Tanh(n Number) Number <span class="cov8" title="1">{
         case math.Abs(n.y) &gt; 100:<span class="cov8" title="1">
                 return Number{y: math.Copysign(1, n.y)}</span>
         }
-        <span class="cov8" title="1">t := Expm1(scalb(n, 1))
+        <span class="cov8" title="1">t := Expm1(shift(n, 1))
         return Div(t, AddFloat(t, 2))</span>
 }
 
@@ -197,7 +203,7 @@ func Acosh(n Number) Number <span class="cov8" title="1">{
         }
 
         <span class="cov8" title="1">t := AddFloat(n, -1)
-        return Log1p(Add(t, Sqrt(Add(scalb(t, 1), Sqr(t)))))</span>
+        return Log1p(Add(t, Sqrt(Add(shift(t, 1), Sqr(t)))))</span>
 }
 
 // Atanh returns the inverse hyperbolic tangent of n (approximate).
@@ -213,7 +219,7 @@ func Atanh(n Number) Number <span class="cov8" title="1">{
                 return Inf(0)</span>
         }
 
-        <span class="cov8" title="1">return scalb(Log1p(Div(scalb(n, 1), SubFloat(1, n))), -1)</span>
+        <span class="cov8" title="1">return shift(Log1p(Div(shift(n, 1), SubFloat(1, n))), -1)</span>
 }
 </pre>
 		
@@ -292,8 +298,8 @@ func Log(n Number) Number <span class="cov8" title="1">{
 
         // For n&lt;2⁻⁵⁵ this is accurate to 107 bits:
         // log(1/n) ≈ π / 2⋅AGM(1, 4⋅n)
-        <span class="cov8" title="1">n = Div(halfPi, agm(Float(1), scalb(n, 2)))
-        return Neg(scalb(n, -halvings))</span> // log(n) = -log(1/n)
+        <span class="cov8" title="1">n = Div(halfPi, agm(Float(1), shift(n, 2)))
+        return Neg(shift(n, -halvings))</span> // log(n) = -log(1/n)
 }
 
 // Exp returns eⁿ, the base-e exponential of n (approximate).
@@ -340,7 +346,7 @@ func Expm1(n Number) Number <span class="cov8" title="1">{
 func agm(a, g Number) Number <span class="cov8" title="1">{
         // https://en.wikipedia.org/wiki/Arithmetic–geometric_mean
         for </span><span class="cov8" title="1">{
-                t := scalb(Add(a, g), -1)
+                t := shift(Add(a, g), -1)
                 if t == a </span><span class="cov8" title="1">{
                         return a
                 }</span>
@@ -712,7 +718,7 @@ func isFinite(x float64) bool <span class="cov8" title="1">{
         return math.Float64bits(x)&gt;&gt;52&amp;0x7ff != 0x7ff
 }</span>
 
-func scalb(n Number, i int8) Number <span class="cov8" title="1">{
+func shift(n Number, i int8) Number <span class="cov8" title="1">{
         // This is like ldexp, but nicer when i is a small constant,
         // because it gets inlined and skips some branching.
         e := math.Float64frombits((1023 + uint64(i)) &lt;&lt; 52)
@@ -793,7 +799,7 @@ func pow(b Number, n Number) Number <span class="cov8" title="1">{
                 <span class="cov8" title="1">if i.y == 0 </span><span class="cov8" title="1">{
                         break</span>
                 }
-                <span class="cov8" title="1">i = scalb(i, -1)
+                <span class="cov8" title="1">i = shift(i, -1)
                 b = Sqr(b)</span>
         }
         <span class="cov8" title="1">if n.y &lt; 0 </span><span class="cov8" title="1">{
@@ -836,14 +842,14 @@ func Sincos(n Number) (sin, cos Number) <span class="cov8" title="1">{
         }</span>
 
         // For |θ|&lt;2⁻⁵³ these are accurate to 107 bits.
-        <span class="cov8" title="1">sin = scalb(t, -halvings) // sin(θ) ≈ θ
+        <span class="cov8" title="1">sin = shift(t, -halvings) // sin(θ) ≈ θ
         cos = Float(1)            // cos(θ) ≈ 1
 
         // Double-angle formulae.
         for range halvings </span><span class="cov8" title="1">{
                 s, c := sin, cos
-                sin = scalb(Mul(s, c), 1)           // sin(2⋅t) = 2⋅sin(θ)⋅cos(θ)
-                cos = SubFloat(1, scalb(Sqr(s), 1)) // cos(2⋅t) = 1 - 2⋅sin²(θ)
+                sin = shift(Mul(s, c), 1)           // sin(2⋅t) = 2⋅sin(θ)⋅cos(θ)
+                cos = SubFloat(1, shift(Sqr(s), 1)) // cos(2⋅t) = 1 - 2⋅sin²(θ)
         }</span>
 
         <span class="cov8" title="1">yi, _ := math.Modf(k.y)
@@ -914,7 +920,7 @@ func Atan(n Number) Number <span class="cov8" title="1">{
         }</span>
 
         // For |θ|&lt;2⁻⁵³ this is accurate to 107 bits
-        <span class="cov8" title="1">return scalb(n, doublings)</span> // atan(θ) ≈ θ
+        <span class="cov8" title="1">return shift(n, doublings)</span> // atan(θ) ≈ θ
 }
 
 // Atan2 returns the arc tangent of y/x, using the signs of the two
