@@ -230,21 +230,21 @@ import "math"
 func twoSumQuick(x, y float64) Number <span class="cov8" title="1">{
         // log₂|x| ≥ log₂|y|
         r := x + y
-        e := y - (r - x)
+        e := y - float64(r-x)
         return Number{r, e}
 }</span>
 
 func twoSum(x, y float64) Number <span class="cov8" title="1">{
         r := x + y
         t := r - x
-        e := (x - (r - t)) + (y - t)
+        e := float64(x-float64(r-t)) + float64(y-t)
         return Number{r, e}
 }</span>
 
 func twoDiff(x, y float64) Number <span class="cov8" title="1">{
         r := x - y
         t := r - x
-        e := (x - (r - t)) - (y + t)
+        e := float64(x-float64(r-t)) - float64(y+t)
         return Number{r, e}
 }</span>
 
